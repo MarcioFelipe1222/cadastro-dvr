@@ -1,0 +1,53 @@
+CADASTRO DE ACESSOS DO DVR
+==========================
+
+Requisito: Python 3.8 ou mais novo instalado no computador que será o servidor
+(python.org/downloads - marque "Add Python to PATH" na instalação).
+Não precisa instalar mais nada e não precisa de internet.
+
+COMO USAR
+1. Extraia esta pasta em um computador que fique ligado (o servidor).
+2. Dê dois cliques em iniciar.bat. A janela mostra os endereços de acesso.
+3. Neste computador abra:  http://localhost:8080
+   Nos outros computadores da rede abra o endereço "Outros computadores"
+   que aparece na janela (ex.: http://192.168.0.10:8080).
+4. Deixe a janela aberta enquanto o sistema estiver em uso.
+
+IMPORTAR DOS DVRs DA REDE (INTELBRAS)
+Na aba "DVRs e câmeras", painel "Importar dos DVRs da rede":
+1. Clique em "Buscar DVRs na rede". O servidor procura aparelhos com a porta 37777
+   aberta (porta própria dos DVRs Intelbras) na rede do servidor. Se os DVRs estiverem
+   em outra faixa, digite-a no campo (ex.: 192.168.1.0/24). Máximo /22.
+2. Clique no IP encontrado (ou digite o IP e a porta HTTP manualmente).
+3. Informe um usuário ADMINISTRADOR do DVR e a senha, e clique em "Ler usuários do DVR".
+   A senha é usada só nessa leitura e não é guardada em lugar nenhum.
+4. Confira a tabela (usuário, grupo, câmeras com visualização e reprodução) e clique
+   em "Importar para o cadastro".
+5. Para atualizar depois, use o botão "Atualizar do DVR" na lista de DVRs.
+
+Observações:
+- Ao importar de novo, as permissões vêm do DVR (ele é a fonte). Nomes de usuários que
+  você editou aqui são mantidos. Usuários que saíram do DVR continuam no cadastro e o
+  sistema avisa quais são.
+- O nome completo do usuário vem do campo "Memo/descrição" do DVR; se estiver vazio,
+  é usado o nome de usuário.
+- Tentativas com senha errada contam no DVR e podem bloquear a conta dele por um tempo.
+- Se a leitura falhar ou vier estranha, abra "Ver resposta bruta do DVR (diagnóstico)"
+  na tela de conferência. Ela não inclui senhas.
+
+DADOS
+Tudo fica no arquivo cadastro-dvr.db (ao lado do server.py).
+Para fazer backup, copie esse arquivo ou use "Baixar backup (JSON)" na aba Backup.
+
+SENHA (opcional)
+Edite o iniciar.bat e troque "server.py" por:  server.py --senha SUASENHA
+O navegador vai pedir uma senha (o usuário pode ficar em branco).
+
+OUTRA PORTA
+server.py --porta 9000
+
+SE OUTROS COMPUTADORES NÃO CONSEGUEM ABRIR
+Libere a porta 8080 no Firewall do Windows do computador servidor.
+
+PARA INICIAR JUNTO COM O WINDOWS
+Crie um atalho do iniciar.bat e coloque em: Win+R > shell:startup

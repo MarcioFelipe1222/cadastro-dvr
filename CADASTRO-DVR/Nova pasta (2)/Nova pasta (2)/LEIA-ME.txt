@@ -1,0 +1,45 @@
+CADASTRO DVR - PACOTE OFFLINE
+============================
+
+REQUISITOS
+- Windows 10/11 (ou Linux com Python 3)
+- Python 3.9 ou superior
+- Não precisa instalar bibliotecas Python nem ter internet.
+
+PRIMEIRO USO (WINDOWS)
+1. Extraia TODOS os arquivos do ZIP para uma pasta, por exemplo C:\CadastroDVR.
+2. Instale o Python 3 se ainda não estiver instalado (a instalação inicial pode exigir internet).
+3. Dê dois cliques em iniciar.bat.
+4. No próprio computador, abra http://localhost:8080.
+5. Para acessar de outros computadores da mesma rede local, use http://IP-DO-COMPUTADOR-SERVIDOR:8080.
+   O computador servidor precisa permanecer ligado e com a janela preta aberta.
+
+LOGIN INICIAL
+Usuário: admin
+Senha: Dvr@2026!
+Entre e use a aba "Contas do sistema" para alterar a senha inicial e criar contas.
+Recomendação: crie uma segunda conta Administrador com senha própria antes de compartilhar o endereço.
+
+PERFIS
+- Administrador: pode cadastrar, editar, excluir, importar e restaurar dados.
+- Operador: consulta os dados, sem permissão de alteração.
+
+BANCO DE DADOS
+- O arquivo cadastro-dvr.db é criado automaticamente na mesma pasta do servidor.
+- As tabelas dvrs, cameras, usuarios e permissoes são criadas na primeira inicialização.
+- app_users guarda separadamente as contas que entram no sistema.
+- Não apague nem mova cadastro-dvr.db enquanto o sistema estiver em uso.
+
+BACKUP
+- Use a aba Backup para exportar os dados em JSON/CSV.
+- Também pode executar Fazer_Backup.bat. Ele cria uma cópia consistente do banco SQLite.
+- Guarde cópias em outro disco ou pasta de rede.
+
+USO OFFLINE / REDE
+O programa não depende de internet. Para acessar por outros computadores, basta que estejam na mesma rede local e que o firewall do Windows permita conexões privadas na porta TCP 8080. Não exponha esta aplicação diretamente à internet.
+
+OBSERVAÇÕES
+- As sessões de login ficam na memória do servidor; ao reiniciar o servidor, todos precisarão entrar novamente.
+- O acesso aos DVRs para descoberta/leitura depende da rede local, do modelo/firmware e das portas/credenciais configuradas no equipamento.
+- A descoberta procura equipamentos Intelbras/Dahua compatíveis; não é garantido que todos os modelos respondam ao protocolo utilizado.
+- O arquivo schema.sql documenta a estrutura principal. O server.py faz a inicialização e atualização das colunas automaticamente.

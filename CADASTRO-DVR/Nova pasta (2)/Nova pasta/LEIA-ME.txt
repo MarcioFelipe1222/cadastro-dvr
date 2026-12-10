@@ -1,0 +1,36 @@
+ATUALIZAÇÃO DO CADASTRO DVR - LOGIN E CONTAS
+
+ARQUIVOS
+- server.py: substitui o servidor atual.
+- auth-ui.js: tela de login e gerenciamento de contas.
+
+INSTALAÇÃO
+1. Faça uma cópia de segurança da pasta atual e do arquivo cadastro-dvr.db.
+2. Coloque o novo server.py e auth-ui.js na mesma pasta do seu index.html.
+3. No index.html, localize o final do arquivo e, imediatamente antes de </body>,
+   adicione esta linha:
+
+   <script src="/auth-ui.js"></script>
+
+4. Inicie o servidor normalmente: python server.py
+5. Acesse o sistema pelo navegador.
+
+PRIMEIRO ACESSO
+Usuário: admin
+Senha temporária: Dvr@2026!
+
+Entre e crie uma conta pessoal de administrador na aba "Contas do sistema".
+Depois, use a conta pessoal. A senha temporária deve ser tratada como provisória.
+
+PERFIS
+- Administrador: pode cadastrar/editar/excluir DVRs, usuários de DVR e contas do sistema.
+- Usuário comum: consulta os dados; não pode alterar cadastros nem acessar backup.
+
+OBSERVAÇÕES IMPORTANTES
+- O banco SQLite existente é mantido. A tabela de contas do sistema é adicionada
+  automaticamente; os usuários e permissões dos DVRs não são apagados.
+- As senhas das contas do sistema são armazenadas com PBKDF2-HMAC-SHA256.
+- As sessões expiram após 8 horas ou quando o servidor é reiniciado.
+- O login inicial é criado somente se ainda não houver nenhuma conta de sistema.
+- O acesso deve ficar restrito à rede confiável. Para acesso pela internet, use HTTPS
+  e uma configuração de segurança apropriada.

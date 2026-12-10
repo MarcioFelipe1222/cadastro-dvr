@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de acessos do DVR</title>
+<style>
+:root{
+  --bg:#f3f4f2; --surface:#ffffff; --ink:#1d2421; --muted:#5d6762; --line:#d6dbd7;
+  --accent:#0f6b5c; --accent-ink:#ffffff; --danger:#a8322a; --soft:#e4efec;
+  --radius:6px;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#141816; --surface:#1d2321; --ink:#e8ece9; --muted:#9aa5a0; --line:#323b37;
+    --accent:#4fb8a4; --accent-ink:#0b1210; --danger:#e57a70; --soft:#22322e; }
+}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0;font-weight:650}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;padding:8px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:18px}
+h2{font-size:16px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input[type=text],select,input[type=number],input[type=search]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.btn{padding:9px 16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:4px 10px;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.matrix{width:100%;border-collapse:collapse;margin-top:6px}
+.matrix th,.matrix td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+.matrix th{font-size:13px;color:var(--muted);font-weight:600}
+.matrix td.c,.matrix th.c{text-align:center;width:130px}
+.matrix input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.scroll{overflow-x:auto}
+.empty{color:var(--muted);padding:12px 0}
+.user{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-top:10px}
+.user-head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.user-head b{font-size:15px}
+.meta{color:var(--muted);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;background:var(--soft);border-radius:999px;padding:2px 10px}
+.tag.rep{border:1px solid var(--accent);background:transparent}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.toolbar input[type=search]{max-width:280px}
+.cam-row{display:grid;grid-template-columns:60px 1fr auto;gap:8px;align-items:center;margin-top:8px}
+.cam-row span{color:var(--muted);font-size:13px}
+#status{font-size:13px;color:var(--muted)}
+#status.off{color:var(--danger);font-weight:600}
+#imp-panel .found{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.tbl th,.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:13px;color:var(--muted)}
+.warn{background:var(--soft);border-radius:var(--radius);padding:8px 12px;margin-top:10px;font-size:14px}
+details.raw{margin-top:10px}
+details.raw pre{white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto;background:var(--bg);padding:8px;border-radius:var(--radius)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:var(--radius);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+.hidden{display:none}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cadastro de acessos do DVR</h1>
+  <span id="status" class="status" role="status"></span>
+  <nav role="tablist">
+    <button role="tab" id="tab-usuarios" aria-selected="true">Usuários</button>
+    <button role="tab" id="tab-dvrs" aria-selected="false">DVRs e câmeras</button>
+    <button role="tab" id="tab-dados" aria-selected="false">Backup</button>
+  </nav>
+</header>
+
+<main>
+  <!-- USUÁRIOS -->
+  <section id="view-usuarios">
+    <div class="panel">
+      <h2 id="form-title">Novo usuário</h2>
+      <div class="grid">
+        <div><label for="u-nome">Nome</label><input type="text" id="u-nome" autocomplete="off"></div>
+        <div><label for="u-user">Nome de usuário</label><input type="text" id="u-user" autocomplete="off"></div>
+        <div><label for="u-dvr">DVR com acesso</label><select id="u-dvr"></select></div>
+      </div>
+      <div id="perm-area"></div>
+      <div class="actions">
+        <button class="btn primary" id="u-save">Salvar usuário</button>
+        <button class="btn hidden" id="u-cancel">Cancelar edição</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <h2 style="margin:0">Usuários cadastrados <span class="meta" id="u-count"></span></h2>
+        <input type="search" id="u-search" placeholder="Buscar por nome, usuário ou DVR" aria-label="Buscar usuários">
+      </div>
+      <div id="u-list"></div>
+    </div>
+  </section>
+
+  <!-- DVRS -->
+  <section id="view-dvrs" class="hidden">
+    <div class="panel" id="imp-panel">
+      <h2>Importar dos DVRs da rede (Intelbras)</h2>
+      <p class="meta">O servidor procura DVRs na rede, entra com um usuário administrador do DVR e lê os usuários, as câmeras e as permissões de cada um. A senha é usada só nesta leitura e não é guardada.</p>
+      <div class="grid">
+        <div><label for="i-rede">Faixa da rede (opcional)</label><input type="text" id="i-rede" placeholder="ex.: 192.168.0.0/24 (vazio = rede do servidor)" autocomplete="off"></div>
+        <div style="align-self:end"><button class="btn" id="i-buscar">Buscar DVRs na rede</button></div>
+      </div>
+      <div id="i-achados" class="found"></div>
+      <div class="grid" style="margin-top:14px">
+        <div><label for="i-host">IP do DVR</label><input type="text" id="i-host" placeholder="192.168.0.50" autocomplete="off"></div>
+        <div><label for="i-porta">Porta HTTP</label><input type="number" id="i-porta" value="80" min="1" max="65535"></div>
+        <div><label for="i-user">Usuário administrador</label><input type="text" id="i-user" value="admin" autocomplete="off"></div>
+        <div><label for="i-pass">Senha</label><input type="password" id="i-pass" autocomplete="new-password"></div>
+      </div>
+      <div class="actions"><button class="btn primary" id="i-ler">Ler usuários do DVR</button></div>
+      <div id="i-preview"></div>
+    </div>
+    <div class="panel">
+      <h2 id="dvr-form-title">Novo DVR</h2>
+      <div class="grid">
+        <div><label for="d-nome">Nome do DVR</label><input type="text" id="d-nome" autocomplete="off"></div>
+        <div><label for="d-qtd">Quantidade de câmeras</label><input type="number" id="d-qtd" min="1" max="128" value="16"></div>
+      </div>
+      <div id="d-cams"></div>
+      <div class="actions">
+        <button class="btn primary" id="d-save">Salvar DVR</button>
+        <button class="btn hidden" id="d-cancel">Cancelar edição</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>DVRs cadastrados</h2>
+      <div id="d-list"></div>
+    </div>
+  </section>
+
+  <!-- BACKUP -->
+  <section id="view-dados" class="hidden">
+    <div class="panel">
+      <h2>Backup e exportação</h2>
+      <p class="meta">Os dados ficam salvos no servidor (arquivo <b>cadastro-dvr.db</b>). Faça o Backup de tempos em tempos.</p>
+      <div class="actions">
+        <button class="btn primary" id="x-json">Baixar backup (JSON)</button>
+        <button class="btn" id="x-csv">Exportar planilha (CSV)</button>
+        <button class="btn" id="x-print">Imprimir lista</button>
+        <button class="btn" id="x-import">Restaurar backup</button>
+        <input type="file" id="x-file" accept=".json,application/json" class="hidden">
+      </div>
+      <div class="actions"><button class="btn danger" id="x-clear">Apagar todos os dados</button></div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var db = { dvrs: [], users: [] };
+  var editUser = null, editDvr = null, draftCams = [];
+
+  // ---------- servidor ----------
+  function api(method, path, body){
+    return fetch(path, {method:method, headers:{'Content-Type':'application/json'}, body: body===undefined?undefined:JSON.stringify(body), cache:'no-store'})
+      .catch(function(){ setStatus(false); throw new Error('Sem conexão com o servidor.'); })
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(j){
+          if(!r.ok) throw new Error(j.erro || 'Erro no servidor.');
+          return j;
+        });
+      });
+  }
+  function load(){
+    return api('GET','/api/data').then(function(d){
+      db = { dvrs: d.dvrs || [], users: d.users || [] };
+      setStatus(true);
+    });
+  }
+  function setStatus(ok){
+    var el = $('status');
+    el.textContent = ok ? 'Conectado ao servidor' : 'Sem conexão com o servidor';
+    el.className = 'status' + (ok ? '' : ' off');
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  var tt;
+  function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2600); }
+  function dvrById(id){ return db.dvrs.filter(function(d){return d.id===id;})[0]; }
+
+  // ---------- abas ----------
+  function tab(name){
+    ['usuarios','dvrs','dados'].forEach(function(n){
+      $('view-'+n).classList.toggle('hidden', n!==name);
+      $('tab-'+n).setAttribute('aria-selected', n===name);
+    });
+    if (name==='usuarios'){ fillDvrSelect(); renderPerms(); renderUsers(); }
+    if (name==='dvrs'){ renderDvrs(); }
+  }
+  ['usuarios','dvrs','dados'].forEach(function(n){ $('tab-'+n).onclick=function(){ tab(n); }; });
+
+  // ---------- USUÁRIOS ----------
+  function fillDvrSelect(keep){
+    var sel = $('u-dvr'), cur = keep || sel.value;
+    if (!db.dvrs.length){ sel.innerHTML = '<option value="">Cadastre um DVR primeiro</option>'; return; }
+    sel.innerHTML = db.dvrs.map(function(d){ return '<option value="'+d.id+'">'+esc(d.nome)+'</option>'; }).join('');
+    if (cur && dvrById(cur)) sel.value = cur;
+  }
+
+  var perms = {};  // camId -> {ver, rep}
+  function renderPerms(){
+    var area = $('perm-area'), d = dvrById($('u-dvr').value);
+    if (!d){ area.innerHTML = '<p class="empty">Cadastre um DVR na aba “DVRs e câmeras” para definir as permissões.</p>'; return; }
+    var rows = d.cameras.map(function(c){
+      var p = perms[c.id] || {};
+      return '<tr><td>'+esc(c.num)+' – '+esc(c.nome)+'</td>'+
+        '<td class="c"><input type="checkbox" data-cam="'+c.id+'" data-k="ver" aria-label="Visualização da câmera '+esc(c.num)+'"'+(p.ver?' checked':'')+'></td>'+
+        '<td class="c"><input type="checkbox" data-cam="'+c.id+'" data-k="rep" aria-label="Reprodução da câmera '+esc(c.num)+'"'+(p.rep?' checked':'')+'></td></tr>';
+    }).join('');
+    area.innerHTML = '<div class="scroll"><table class="matrix"><thead><tr><th>Câmera</th>'+
+      '<th class="c">Visualização<br><input type="checkbox" id="all-ver" aria-label="Marcar visualização em todas"></th>'+
+      '<th class="c">Reprodução<br><input type="checkbox" id="all-rep" aria-label="Marcar reprodução em todas"></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    syncAll();
+    area.querySelectorAll('input[data-cam]').forEach(function(i){
+      i.onchange=function(){
+        var id=i.dataset.cam; perms[id]=perms[id]||{ver:false,rep:false}; perms[id][i.dataset.k]=i.checked; syncAll();
+      };
+    });
+    ['ver','rep'].forEach(function(k){
+      $('all-'+k).onchange=function(e){
+        d.cameras.forEach(function(c){ perms[c.id]=perms[c.id]||{ver:false,rep:false}; perms[c.id][k]=e.target.checked; });
+        renderPerms();
+      };
+    });
+  }
+  function syncAll(){
+    var d = dvrById($('u-dvr').value); if(!d) return;
+    ['ver','rep'].forEach(function(k){
+      var el=$('all-'+k); if(!el) return;
+      el.checked = d.cameras.length && d.cameras.every(function(c){ return perms[c.id] && perms[c.id][k]; });
+    });
+  }
+  $('u-dvr').onchange = function(){ perms = {}; renderPerms(); };
+
+  function resetUserForm(){
+    editUser=null; perms={};
+    $('u-nome').value=''; $('u-user').value='';
+    $('form-title').textContent='Novo usuário';
+    $('u-cancel').classList.add('hidden');
+    fillDvrSelect(); renderPerms();
+  }
+  $('u-cancel').onclick = resetUserForm;
+
+  $('u-save').onclick = function(){
+    var nome=$('u-nome').value.trim(), user=$('u-user').value.trim(), dvrId=$('u-dvr').value;
+    if(!nome){ toast('Informe o nome.'); $('u-nome').focus(); return; }
+    if(!user){ toast('Informe o nome de usuário.'); $('u-user').focus(); return; }
+    if(!dvrId){ toast('Selecione um DVR.'); return; }
+    var dup = db.users.some(function(u){ return u.dvrId===dvrId && u.usuario.toLowerCase()===user.toLowerCase() && u.id!==editUser; });
+    if(dup){ toast('Já existe esse usuário neste DVR.'); return; }
+    var d = dvrById(dvrId), clean = {};
+    d.cameras.forEach(function(c){
+      var p = perms[c.id]; if (p && (p.ver || p.rep)) clean[c.id] = {ver:!!p.ver, rep:!!p.rep};
+    });
+    if (!Object.keys(clean).length && !confirm('Nenhuma câmera foi marcada para este usuário. Salvar mesmo assim?')) return;
+    var id = editUser || uid();
+    api('PUT','/api/users/'+id, {nome:nome, usuario:user, dvrId:dvrId, permissoes:clean})
+      .then(load)
+      .then(function(){ toast('Usuário salvo.'); resetUserForm(); renderUsers(); })
+      .catch(function(e){ toast(e.message); });
+  };
+
+  function renderUsers(){
+    var q = $('u-search').value.trim().toLowerCase();
+    var list = db.users.filter(function(u){
+      var d = dvrById(u.dvrId);
+      return !q || (u.nome+' '+u.usuario+' '+(d?d.nome:'')).toLowerCase().indexOf(q)>-1;
+    }).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt-BR'); });
+    $('u-count').textContent = '(' + list.length + ')';
+    if(!list.length){ $('u-list').innerHTML='<p class="empty">'+(db.users.length?'Nenhum usuário encontrado.':'Nenhum usuário cadastrado ainda.')+'</p>'; return; }
+    $('u-list').innerHTML = list.map(function(u){
+      var d = dvrById(u.dvrId);
+      var tags = '';
+      if (d) d.cameras.forEach(function(c){
+        var p = u.permissoes[c.id]; if(!p) return;
+        if(p.ver) tags += '<span class="tag">Cam '+esc(c.num)+' · ver</span>';
+        if(p.rep) tags += '<span class="tag rep">Cam '+esc(c.num)+' · reproduzir</span>';
+      });
+      return '<div class="user"><div class="user-head"><div><b>'+esc(u.nome)+'</b> <span class="meta">@'+esc(u.usuario)+' · '+esc(d?d.nome:'DVR removido')+'</span></div>'+
+        '<div><button class="btn small" data-edit="'+u.id+'">Editar</button> <button class="btn small danger" data-del="'+u.id+'">Excluir</button></div></div>'+
+        '<div class="tags">'+(tags||'<span class="meta">Sem câmeras liberadas</span>')+'</div></div>';
+    }).join('');
+    $('u-list').querySelectorAll('[data-edit]').forEach(function(b){ b.onclick=function(){ startEditUser(b.dataset.edit); }; });
+    $('u-list').querySelectorAll('[data-del]').forEach(function(b){ b.onclick=function(){
+      var u = db.users.filter(function(x){return x.id===b.dataset.del;})[0];
+      if(confirm('Excluir o usuário "'+u.nome+'"?')){
+        api('DELETE','/api/users/'+u.id).then(load)
+          .then(function(){ renderUsers(); toast('Usuário excluído.'); })
+          .catch(function(e){ toast(e.message); });
+      }
+    }; });
+  }
+  $('u-search').oninput = renderUsers;
+
+  function startEditUser(id){
+    var u = db.users.filter(function(x){return x.id===id;})[0]; if(!u) return;
+    editUser=id; perms=JSON.parse(JSON.stringify(u.permissoes||{}));
+    $('u-nome').value=u.nome; $('u-user').value=u.usuario;
+    fillDvrSelect(u.dvrId); renderPerms();
+    $('form-title').textContent='Editando: '+u.nome;
+    $('u-cancel').classList.remove('hidden');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // ---------- DVRs ----------
+  function renderDraft(){
+    var box=$('d-cams');
+    if(!draftCams.length){ box.innerHTML=''; return; }
+    box.innerHTML = '<label style="margin-top:14px">Nome de cada câmera (opcional)</label>' + draftCams.map(function(c,i){
+      return '<div class="cam-row"><span>Cam '+c.num+'</span><input type="text" data-i="'+i+'" value="'+esc(c.nome)+'" aria-label="Nome da câmera '+c.num+'"><span></span></div>';
+    }).join('');
+    box.querySelectorAll('input').forEach(function(inp){ inp.oninput=function(){ draftCams[inp.dataset.i].nome=inp.value; }; });
+  }
+  function buildDraft(){
+    var n = Math.max(1, Math.min(128, parseInt($('d-qtd').value,10)||1));
+    var next = [];
+    for (var i=1;i<=n;i++){
+      var old = draftCams.filter(function(c){return c.num===i;})[0];
+      next.push(old || {id:uid(), num:i, nome:'Câmera '+i});
+    }
+    draftCams = next; renderDraft();
+  }
+  $('d-qtd').oninput = buildDraft;
+
+  function resetDvrForm(){
+    editDvr=null; draftCams=[]; $('d-nome').value=''; $('d-qtd').value=16;
+    $('dvr-form-title').textContent='Novo DVR'; $('d-cancel').classList.add('hidden'); buildDraft();
+  }
+  $('d-cancel').onclick = resetDvrForm;
+
+  $('d-save').onclick = function(){
+    var nome=$('d-nome').value.trim();
+    if(!nome){ toast('Informe o nome do DVR.'); $('d-nome').focus(); return; }
+    var cams = draftCams.map(function(c){ return {id:c.id, num:c.num, nome:(c.nome||'').trim()||('Câmera '+c.num)}; });
+    var id = editDvr || uid();
+    api('PUT','/api/dvrs/'+id, {nome:nome, cameras:cams})
+      .then(load)
+      .then(function(){ toast('DVR salvo.'); resetDvrForm(); renderDvrs(); })
+      .catch(function(e){ toast(e.message); });
+  };
+
+  function renderDvrs(){
+    if(!draftCams.length) buildDraft();
+    if(!db.dvrs.length){ $('d-list').innerHTML='<p class="empty">Nenhum DVR cadastrado ainda.</p>'; return; }
+    $('d-list').innerHTML = db.dvrs.map(function(d){
+      var n = db.users.filter(function(u){return u.dvrId===d.id;}).length;
+      var info = d.cameras.length+' câmeras · '+n+' usuário(s)'+(d.host?' · '+esc(d.host)+':'+esc(d.porta):'')+(d.modelo?' · '+esc(d.modelo):'');
+      var sinc = d.sincronizadoEm ? '<div class="meta">Última leitura do DVR: '+esc(d.sincronizadoEm)+'</div>' : '';
+      return '<div class="user"><div class="user-head"><div><b>'+esc(d.nome)+'</b> <span class="meta">'+info+'</span>'+sinc+'</div>'+
+        '<div>'+(d.host?'<button class="btn small" data-dsync="'+d.id+'">Atualizar do DVR</button> ':'')+'<button class="btn small" data-dedit="'+d.id+'">Editar</button> <button class="btn small danger" data-ddel="'+d.id+'">Excluir</button></div></div></div>';
+    }).join('');
+    $('d-list').querySelectorAll('[data-dedit]').forEach(function(b){ b.onclick=function(){
+      var d=dvrById(b.dataset.dedit); editDvr=d.id; draftCams=JSON.parse(JSON.stringify(d.cameras));
+      $('d-nome').value=d.nome; $('d-qtd').value=d.cameras.length;
+      $('dvr-form-title').textContent='Editando: '+d.nome; $('d-cancel').classList.remove('hidden');
+      renderDraft(); window.scrollTo({top:0,behavior:'smooth'});
+    }; });
+    $('d-list').querySelectorAll('[data-ddel]').forEach(function(b){ b.onclick=function(){
+      var d=dvrById(b.dataset.ddel), n=db.users.filter(function(u){return u.dvrId===d.id;}).length;
+      if(confirm('Excluir o DVR "'+d.nome+'"'+(n?' e os '+n+' usuário(s) vinculados a ele':'')+'?')){
+        api('DELETE','/api/dvrs/'+d.id).then(load)
+          .then(function(){ renderDvrs(); toast('DVR excluído.'); })
+          .catch(function(e){ toast(e.message); });
+      }
+    }; });
+  }
+
+  // ---------- importar dos DVRs ----------
+  var leitura = null;
+  function busy(btn, on, txt){ if(on){ btn._t = btn.textContent; btn.textContent = txt; } else { btn.textContent = btn._t || btn.textContent; } btn.disabled = on; }
+  function fmtCams(arr, total){
+    if(!arr.length) return '—';
+    return arr.length === total ? 'todas ('+total+')' : arr.join(', ');
+  }
+  function useHost(h, p){
+    $('i-host').value = h; $('i-porta').value = p;
+    $('i-pass').focus();
+  }
+
+  $('i-buscar').onclick = function(){
+    var b = this; busy(b, true, 'Buscando...');
+    $('i-achados').innerHTML = '';
+    api('GET', '/api/dvr/buscar?rede=' + encodeURIComponent($('i-rede').value.trim()))
+      .then(function(r){
+        if(!r.dvrs.length){
+          $('i-achados').innerHTML = '<span class="meta">Nenhum DVR encontrado em '+esc(r.rede)+'. Se souber o IP, digite abaixo.</span>';
+          return;
+        }
+        $('i-achados').innerHTML = '<span class="meta">Encontrados em '+esc(r.rede)+':</span>' + r.dvrs.map(function(d){
+          var ja = db.dvrs.some(function(x){ return x.host === d.host && x.porta === d.porta; });
+          return '<button class="btn small" data-h="'+esc(d.host)+'" data-p="'+d.porta+'">'+esc(d.host)+(ja?' (já cadastrado)':'')+'</button>';
+        }).join('');
+        $('i-achados').querySelectorAll('button').forEach(function(x){
+          x.onclick = function(){ useHost(x.dataset.h, x.dataset.p); };
+        });
+      })
+      .catch(function(e){ toast(e.message); })
+      .then(function(){ busy(b, false); });
+  };
+
+  $('i-ler').onclick = function(){
+    var host = $('i-host').value.trim(), porta = parseInt($('i-porta').value, 10) || 80,
+        usuario = $('i-user').value.trim(), senha = $('i-pass').value;
+    if(!host){ toast('Informe o IP do DVR.'); $('i-host').focus(); return; }
+    if(!usuario || !senha){ toast('Informe o usuário e a senha do DVR.'); $('i-pass').focus(); return; }
+    var b = this; busy(b, true, 'Lendo o DVR...');
+    $('i-preview').innerHTML = '';
+    api('POST', '/api/dvr/ler', {host:host, porta:porta, usuario:usuario, senha:senha})
+      .then(function(l){ leitura = l; $('i-pass').value = ''; renderPreview(); })
+      .catch(function(e){ leitura = null; toast(e.message); })
+      .then(function(){ busy(b, false); });
+  };
+
+  function renderPreview(){
+    var l = leitura, total = l.canais.length;
+    var existente = db.dvrs.filter(function(d){ return d.host === l.host && d.porta === l.porta; })[0];
+    var nome = existente ? existente.nome : ('DVR Intelbras ' + (l.modelo ? l.modelo + ' ' : '') + '(' + l.host + ')');
+    var linhas = l.usuarios.map(function(u){
+      return '<tr><td><b>'+esc(u.usuario)+'</b>'+(u.memo && !/'s account$/i.test(u.memo) ? '<br><span class="meta">'+esc(u.memo)+'</span>' : '')+'</td>'+
+        '<td>'+esc(u.grupo)+(u.herdado?'<br><span class="meta">permissões do grupo</span>':'')+'</td>'+
+        '<td>'+esc(fmtCams(u.ver, total))+'</td><td>'+esc(fmtCams(u.rep, total))+'</td></tr>';
+    }).join('');
+    var avisos = l.avisos.map(function(a){ return '<div class="warn">'+esc(a)+'</div>'; }).join('');
+    $('i-preview').innerHTML =
+      '<h2 style="margin-top:18px">Conferir antes de importar</h2>'+
+      '<div class="grid"><div><label for="i-nome">Nome do DVR no cadastro</label><input type="text" id="i-nome" value="'+esc(nome)+'"></div></div>'+
+      '<p class="meta">'+esc(l.host)+':'+esc(l.porta)+(l.modelo?' · '+esc(l.modelo):'')+' · '+total+' câmeras: '+esc(l.canais.map(function(c){return c.num+' '+c.nome;}).join(', '))+'</p>'+
+      avisos+
+      (l.usuarios.length ? '<div class="scroll"><table class="tbl"><thead><tr><th>Usuário</th><th>Grupo</th><th>Visualização (câmeras)</th><th>Reprodução (câmeras)</th></tr></thead><tbody>'+linhas+'</tbody></table></div>' : '')+
+      '<p class="meta" style="margin-top:10px">Ao importar, as permissões destes usuários no cadastro passam a ser as que o DVR informa. Nomes que você já editou são mantidos.</p>'+
+      '<div class="actions"><button class="btn primary" id="i-importar"'+(total?'':' disabled')+'>Importar para o cadastro</button><button class="btn" id="i-descartar">Descartar</button></div>'+
+      '<details class="raw"><summary class="meta">Ver resposta bruta do DVR (diagnóstico)</summary><pre>'+esc(l.bruto || '(vazia)')+'</pre></details>';
+    $('i-descartar').onclick = function(){ leitura = null; $('i-preview').innerHTML = ''; };
+    $('i-importar').onclick = function(){
+      var b = this; busy(b, true, 'Importando...');
+      api('POST', '/api/dvr/importar', {leitura: leitura, nome: $('i-nome').value.trim()})
+        .then(function(r){ return load().then(function(){ return r; }); })
+        .then(function(r){
+          leitura = null; renderDvrs();
+          var msg = 'DVR '+(r.criado?'cadastrado':'atualizado')+': '+r.cameras+' câmeras, '+r.usuariosNovos+' usuário(s) novo(s), '+r.usuariosAtualizados+' atualizado(s).';
+          $('i-preview').innerHTML = '<div class="warn">'+esc(msg)+(r.removidos.length ? '<br>Não existem mais no DVR, mas continuam no cadastro: <b>'+esc(r.removidos.join(', '))+'</b>. Exclua na aba Usuários se quiser.' : '')+'</div>';
+          toast('Importação concluída.');
+        })
+        .catch(function(e){ toast(e.message); busy(b, false); });
+    };
+  }
+
+  $('d-list').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dsync]'); if(!b) return;
+    var d = dvrById(b.dataset.dsync); if(!d || !d.host) return;
+    useHost(d.host, d.porta || 80);
+    $('imp-panel').scrollIntoView({behavior:'smooth', block:'start'});
+  });
+
+  // ---------- backup / exportação ----------
+  function download(name, text, type){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([text],{type:type}));
+    a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500);
+  }
+  function stamp(){ return new Date().toISOString().slice(0,10); }
+
+  $('x-json').onclick=function(){ download('cadastro-dvr-'+stamp()+'.json', JSON.stringify(db,null,2), 'application/json'); };
+
+  $('x-csv').onclick=function(){
+    function cell(v){ v=String(v==null?'':v); return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+    var rows=[['Nome','Usuário','DVR','Câmera','Nome da câmera','Visualização','Reprodução']];
+    db.users.forEach(function(u){
+      var d=dvrById(u.dvrId); if(!d) return;
+      d.cameras.forEach(function(c){
+        var p=u.permissoes[c.id]; if(!p) return;
+        rows.push([u.nome,u.usuario,d.nome,c.num,c.nome,p.ver?'Sim':'Não',p.rep?'Sim':'Não']);
+      });
+    });
+    download('acessos-dvr-'+stamp()+'.csv', '\ufeff'+rows.map(function(r){return r.map(cell).join(';');}).join('\r\n'), 'text/csv;charset=utf-8');
+  };
+
+  $('x-print').onclick=function(){ tab('usuarios'); setTimeout(function(){ window.print(); },100); };
+
+  $('x-import').onclick=function(){ $('x-file').click(); };
+  $('x-file').onchange=function(e){
+    var f=e.target.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var d=JSON.parse(r.result);
+        if(!Array.isArray(d.dvrs)||!Array.isArray(d.users)) throw 0;
+        if(confirm('Restaurar este backup? Os dados atuais do servidor serão substituídos.')){
+          api('POST','/api/import', d).then(load)
+            .then(function(){ resetUserForm(); resetDvrForm(); renderUsers(); toast('Backup restaurado.'); })
+            .catch(function(e){ toast(e.message); });
+        }
+      }catch(err){ toast('Arquivo de backup inválido.'); }
+      $('x-file').value='';
+    };
+    r.readAsText(f);
+  };
+
+  $('x-clear').onclick=function(){
+    if(confirm('Apagar TODOS os DVRs e usuários? Isso não pode ser desfeito.') && confirm('Tem certeza? Baixe um backup antes se precisar.')){
+      api('DELETE','/api/data').then(load)
+        .then(function(){ resetUserForm(); resetDvrForm(); renderUsers(); toast('Dados apagados.'); })
+        .catch(function(e){ toast(e.message); });
+    }
+  };
+
+  // ---------- início ----------
+  function refresh(){
+    load().then(function(){
+      renderUsers(); fillDvrSelect();
+      if(!$('view-dvrs').classList.contains('hidden')) renderDvrs();
+    }).catch(function(){});
+  }
+  window.addEventListener('focus', refresh);
+  setInterval(refresh, 30000);
+  resetDvrForm();
+  load().then(function(){ resetUserForm(); renderUsers(); })
+    .catch(function(e){ setStatus(false); resetUserForm(); renderUsers(); toast(e.message); });
+})();
+</script>
+<style media="print">
+header,#view-dvrs,#view-dados,.actions,.toolbar input,[data-edit],[data-del],.panel:first-child{display:none!important}
+body{background:#fff;color:#000}
+.panel{border:0;padding:0}
+</style>
+</body>
+</html>
